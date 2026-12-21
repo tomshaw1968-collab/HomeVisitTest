@@ -35,19 +35,32 @@
   .dot{width:10px;height:10px;border-radius:50%;background:#e0a030;}
   .status.on .dot{background:#3ccf6e;}
   .status.off .dot{background:#e05050;}
-  .now{margin:14px 0 4px;font-size:15px;color:var(--muted);text-align:center;}
+  .now{margin:8px 0 2px;font-size:15px;color:var(--muted);text-align:center;}
   .now b{display:block;color:#fff;font-size:22px;margin-top:4px;min-height:1.3em;}
-  .dpad{position:relative;width:min(300px,78vw);aspect-ratio:1;margin-top:20px;border-radius:50%;background:var(--pad);border:2px solid var(--line);}
+  .now.stale b{color:var(--muted);}
+  .dpad{position:relative;width:min(270px,70vw);aspect-ratio:1;margin-top:14px;border-radius:50%;background:var(--pad);border:2px solid var(--line);}
   .key{position:absolute;display:flex;align-items:center;justify-content:center;color:#fff;border:0;background:transparent;padding:0;font:inherit;}
   .arrow{width:30%;height:30%;font-size:38px;border-radius:50%;}
   .up{top:1.5%;left:35%;}.down{bottom:1.5%;left:35%;}.left{left:1.5%;top:35%;}.right{right:1.5%;top:35%;}
   .ok{left:28.3%;top:28.3%;width:43.4%;height:43.4%;border-radius:50%;background:var(--gold);color:var(--bg);font-weight:800;font-size:30px;box-shadow:0 0 0 6px var(--bg);}
-  .row{display:flex;gap:22px;margin-top:34px;}
-  .btn{position:relative;width:86px;height:86px;border-radius:50%;background:var(--pad);border:2px solid var(--line);flex-direction:column;font-size:26px;}
+  .row{display:flex;gap:22px;margin-top:20px;}
+  .btn{position:relative;width:80px;height:80px;border-radius:50%;background:var(--pad);border:2px solid var(--line);flex-direction:column;font-size:26px;}
   .btn span{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.05em;}
   .key.pressed{filter:brightness(1.35);transform:scale(.96);}
   .arrow.pressed{background:rgba(255,255,255,.1);}
-  .hint{margin-top:28px;font-size:13px;color:#7f93a8;text-align:center;line-height:1.5;}
+  .tests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(360px,92vw);margin-top:20px;}
+  .padwrap{position:relative;width:min(360px,92vw);display:flex;justify-content:center;}
+  .dark{all:unset;position:absolute;top:-12px;right:-4px;width:58px;height:58px;border-radius:50%;background:var(--pad);border:2px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+  .dark .ico{width:22px;height:22px;border-radius:50%;background:linear-gradient(90deg,#fff 50%,#000 50%);border:2px solid #fff;box-sizing:border-box;}
+  .dark .lbl{font-size:10px;color:var(--muted);letter-spacing:.06em;}
+  .dark.pressed{filter:brightness(1.35);}
+  .dark.off{opacity:.35;}
+  .tbtn{all:unset;box-sizing:border-box;text-align:center;padding:14px 4px;border-radius:12px;background:var(--pad);border:2px solid var(--line);font-size:15px;font-weight:600;color:var(--ink);}
+  .tbtn.pressed{filter:brightness(1.35);}
+  .tbtn.on{background:var(--gold);border-color:var(--gold);color:var(--bg);}
+  .tests.locked .tbtn{opacity:.4;}
+  .tests-cap{margin-top:20px;font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;}
   .change{all:unset;margin-top:14px;color:var(--muted);font-size:13px;text-decoration:underline;}
 </style>
 </head>
@@ -74,7 +87,9 @@
     <div><div class="brand">Eye Test Remote</div><div class="sub">Jacqueline Meade Opticians</div></div>
     <div class="status" id="status"><div class="dot"></div><span id="stext">Connecting…</span></div>
   </div>
-  <div class="now">Showing on laptop<b id="now"></b></div>
+  <div class="now" id="nowbox">Showing on laptop<b id="now"></b></div>
+  <div class="padwrap">
+  <button class="dark" id="dark" aria-label="Snellen light or dark"><span class="ico"></span><span class="lbl">DARK</span></button>
   <div class="dpad">
     <button class="key arrow up" data-k="UP" aria-label="Up">▲</button>
     <button class="key arrow down" data-k="DOWN" aria-label="Down">▼</button>
@@ -82,12 +97,20 @@
     <button class="key arrow right" data-k="RIGHT" aria-label="Right">▶</button>
     <button class="key ok" data-k="OK">OK</button>
   </div>
+  </div>
+  <div class="tests" id="tests">
+    <button class="tbtn" data-test="snellen">Snellen</button>
+    <button class="tbtn" data-test="duochrome">Duochrome</button>
+    <button class="tbtn" data-test="spot">Spot</button>
+    <button class="tbtn" data-test="landolt">Landolt C</button>
+    <button class="tbtn" data-test="amsler">Amsler</button>
+    <button class="tbtn" data-test="epg">TV Guide</button>
+  </div>
   <div class="row">
     <button class="key btn" data-k="PREV">⏮<span>PREV TEST</span></button>
     <button class="key btn" data-k="MENU">☰<span>MENU</span></button>
     <button class="key btn" data-k="NEXT">⏭<span>NEXT TEST</span></button>
   </div>
-  <div class="hint">Press and hold works just like the TV remote</div>
   <button class="change" id="change">Use a different code</button>
 </section>
 
@@ -141,8 +164,13 @@
   });
 
   // ---------- Connection ----------
+  // The phone keeps one peer (the link to the introduction server) and one
+  // connection to the laptop. If only the server link blips, the connection to
+  // the laptop carries on untouched. A ping every 4 s shows whether the laptop
+  // is really still there; only if it stops answering do we reconnect.
+  var lastHeard = 0, pingTimer = null, connTimer = null;
   function closeAll(){
-    clearTimeout(retryTimer);
+    clearTimeout(retryTimer); clearTimeout(connTimer); clearInterval(pingTimer);
     try{ if(conn) conn.close(); }catch(e){}
     try{ if(peer) peer.destroy(); }catch(e){}
     conn = null; peer = null;
@@ -150,42 +178,112 @@
   function retry(){
     if(!wanted) return;
     clearTimeout(retryTimer);
-    retryTimer = setTimeout(function(){ connect(code); }, 3000);
+    retryTimer = setTimeout(function(){
+      if(peer && !peer.destroyed && peer.open) openConn();
+      else connect(code);
+    }, 2500);
+  }
+  function lost(text){
+    releaseAll();
+    setStatus("off", text);
+    $("nowbox").classList.add("stale");
+    try{ if(conn) conn.close(); }catch(e){}
+    conn = null;
+    retry();
+  }
+  function showStatus(m){
+    if(typeof m.text === "string") $("now").textContent = m.text;
+    $("nowbox").classList.remove("stale");
+    var id = m.id || "";
+    Array.prototype.forEach.call(document.querySelectorAll(".tbtn"), function(b){ b.classList.toggle("on", b.dataset.test === id); });
+    $("tests").classList.toggle("locked", /^(splash|cardfit|distance|)$/.test(id));
+    $("dark").classList.toggle("off", id !== "snellen");
+    if(m.mode) $("dark").querySelector(".lbl").textContent = (m.mode === "dark" ? "LIGHT" : "DARK");
+  }
+  function openConn(){
+    clearTimeout(connTimer);
+    var c = peer.connect(PREFIX + code, {reliable:true});
+    conn = c;
+    var opened = false;
+    connTimer = setTimeout(function(){ if(!opened && conn === c) lost("Laptop not found"); }, 12000);
+    c.on("open", function(){
+      if(conn !== c) return;
+      opened = true; clearTimeout(connTimer);
+      store(CODE_KEY, code);
+      lastHeard = Date.now();
+      setStatus("on", "Connected");
+      try{ c.send({t:"hello"}); }catch(e){}
+    });
+    c.on("data", function(m){
+      if(conn !== c || !m) return;
+      lastHeard = Date.now();
+      if(m.t === "status" || m.t === "pong") showStatus(m);
+      if($("status").className.indexOf("on") < 0) setStatus("on", "Connected");
+    });
+    c.on("close", function(){ if(conn === c) lost("Reconnecting…"); });
+    c.on("error", function(){ if(conn === c) lost("Reconnecting…"); });
   }
   function connect(c){
     if(typeof Peer === "undefined"){ $("cmsg").textContent = "No internet connection"; return; }
     closeAll();
     code = c; wanted = true;
-    show("remote"); setStatus("", "Connecting…"); $("now").textContent = "";
+    show("remote");
+    if(!$("now").textContent) setStatus("", "Connecting…");
     peer = new Peer(window.JM_PEER_OPTIONS || {});
-    peer.on("open", function(){
-      conn = peer.connect(PREFIX + code, {reliable:true});
-      var opened = false;
-      var giveUp = setTimeout(function(){ if(!opened){ setStatus("off", "Laptop not found"); retry(); } }, 12000);
-      conn.on("open", function(){
-        opened = true; clearTimeout(giveUp);
-        store(CODE_KEY, code);
-        setStatus("on", "Connected");
-        try{ conn.send({t:"hello"}); }catch(e){}
-      });
-      conn.on("data", function(m){
-        if(m && m.t === "status") $("now").textContent = m.text || "";
-      });
-      conn.on("close", function(){ releaseAll(); setStatus("off", "Disconnected"); retry(); });
-      conn.on("error", function(){ releaseAll(); setStatus("off", "Disconnected"); retry(); });
-    });
+    peer.on("open", openConn);
     peer.on("error", function(err){
       if(err && err.type === "peer-unavailable"){
-        setStatus("off", "Laptop not found");
-        // Wrong code on first try: go back to the code screen
         if(!load(CODE_KEY)){ wanted = false; closeAll(); show("connect"); $("cmsg").textContent = "No laptop found with code " + code + ". Check the code on the laptop."; return; }
-      } else {
-        setStatus("off", "No internet");
+        lost("Laptop not found");
+        return;
       }
-      retry();
+      if(!(conn && conn.open)) lost("No internet");
     });
-    peer.on("disconnected", function(){ setStatus("off", "Reconnecting…"); retry(); });
+    // Only the link to the introduction server dropped: quietly rejoin it, and
+    // leave the working connection to the laptop (and the display) alone.
+    peer.on("disconnected", function(){
+      setTimeout(function(){ try{ if(peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }catch(e){} }, 2000);
+    });
+    clearInterval(pingTimer);
+    pingTimer = setInterval(function(){
+      if(!(conn && conn.open)) return;
+      try{ conn.send({t:"ping"}); }catch(e){}
+      if(Date.now() - lastHeard > 12000) lost("Reconnecting…");
+    }, 4000);
   }
+
+  // ---------- Keep the phone screen on while the remote is open ----------
+  var wakeLock = null;
+  function keepAwake(){
+    if(!("wakeLock" in navigator) || document.hidden) return;
+    if(wakeLock && !wakeLock.released) return;
+    navigator.wakeLock.request("screen").then(function(l){ wakeLock = l; }).catch(function(){});
+  }
+  keepAwake();
+  document.addEventListener("pointerdown", keepAwake, true);
+
+  // ---------- Snellen light/dark button ----------
+  (function(){
+    var d = $("dark");
+    d.addEventListener("pointerdown", function(e){ e.preventDefault(); d.classList.add("pressed"); });
+    d.addEventListener("pointerup", function(){ d.classList.remove("pressed"); });
+    d.addEventListener("pointercancel", function(){ d.classList.remove("pressed"); });
+    d.addEventListener("click", function(){
+      if(navigator.vibrate) try{ navigator.vibrate(15); }catch(x){}
+      if(conn && conn.open){ try{ conn.send({t:"dark"}); }catch(x){} }
+    });
+  })();
+
+  // ---------- Test buttons ----------
+  Array.prototype.forEach.call(document.querySelectorAll(".tbtn"), function(b){
+    b.addEventListener("pointerdown", function(e){ e.preventDefault(); b.classList.add("pressed"); });
+    b.addEventListener("pointerup", function(){ b.classList.remove("pressed"); });
+    b.addEventListener("pointercancel", function(){ b.classList.remove("pressed"); });
+    b.addEventListener("click", function(){
+      if(navigator.vibrate) try{ navigator.vibrate(15); }catch(x){}
+      if(conn && conn.open){ try{ conn.send({t:"goto", id:b.dataset.test}); }catch(x){} }
+    });
+  });
 
   // ---------- Buttons (press and hold) ----------
   var down = {};
@@ -210,8 +308,9 @@
     el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   });
   document.addEventListener("visibilitychange", function(){
-    if(document.hidden) releaseAll();
-    else if(wanted && !(conn && conn.open)) connect(code);
+    if(document.hidden){ releaseAll(); return; }
+    keepAwake();
+    if(wanted && !(conn && conn.open)) retry();
   });
 
   // ---------- Start ----------
