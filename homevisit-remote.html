@@ -93,6 +93,7 @@
   .mrow{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px;}
   .mpm{all:unset;width:52px;height:52px;border-radius:50%;background:#162c48;border:2px solid #24446b;text-align:center;font-size:30px;line-height:50px;font-weight:700;}
   .mval{font-size:30px;font-weight:800;min-width:110px;text-align:center;}
+  .mnote{width:min(360px,92vw);margin-top:10px;background:rgba(224,160,48,.15);border:1px solid #e0a030;color:#f0c070;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;}
   .feye{font-size:26px;font-weight:700;margin-top:24px;}
   .fbar{width:100%;height:12px;background:var(--pad);border-radius:6px;margin:14px 0 6px;overflow:hidden;} .fbar div{height:100%;width:0;background:var(--gold);transition:width .3s;}
   .seen{all:unset;width:220px;height:220px;border-radius:50%;background:var(--gold);color:var(--bg);font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:30px;box-shadow:0 0 0 8px var(--pad);}
@@ -418,8 +419,12 @@
       else if(dist > 6 || dist < 0.5){ stat("That's outside 0.5–6 m", "bad"); $("m-use").disabled = true; }
       else { stat("Hold steady…"); $("m-use").disabled = true; }
     }
+    function showNote(t){
+      var n = $("m-note"); if(!n){ n = document.createElement("div"); n.id = "m-note"; n.className = "mnote"; $("measbtn").insertAdjacentElement("afterend", n); }
+      n.textContent = t; n.hidden = false; clearTimeout(showNote.t); showNote.t = setTimeout(function(){ n.hidden = true; }, 45000);
+    }
     function showKnown(){ $("m-known").textContent = known.toFixed(1); }
-    $("measbtn").addEventListener("click", open);
+    $("measbtn").addEventListener("click", function(){ var n = $("m-note"); if(n) n.hidden = true; open(); });
     $("m-back").addEventListener("click", close);
     $("m-use").addEventListener("click", function(){ if(dist){ if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){} sendL({t:"distance", m: Math.round(dist*10)/10}); close(); } });
     $("m-setbtn").addEventListener("click", function(){ $("m-setup").hidden = false; $("m-setbtn").hidden = true; showKnown(); });
@@ -434,7 +439,10 @@
     return {
       fromLaptop: function(m){
         if(m.t === "measuring" && m.sepMm) sepMm = m.sepMm;
-        if(m.t === "measure-err"){ stat(m.msg, "bad"); }
+        if(m.t === "measure-err"){
+          if(m.code === "nocal"){ close(); showNote("The laptop screen needs calibrating first. The laptop now shows a card outline: hold a bank card against the screen, use \u25B2\u25BC\u25C0\u25B6 to make the outline match the card, press OK, then tap Measure distance again."); }
+          else stat(m.msg, "bad");
+        }
       },
       isOpen: function(){ return live; }
     };
