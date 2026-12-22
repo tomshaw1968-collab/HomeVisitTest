@@ -79,6 +79,8 @@
   .rec span{color:#3ccf6e;margin-left:4px;}
   .rec:disabled{opacity:.35;border-color:var(--line);}
   .rec.pressed{filter:brightness(1.4);}
+  .recrow + .recrow{margin-top:8px;}
+  .reclbl{flex:0 0 74px;align-self:center;font-weight:700;font-size:14px;line-height:1.1;} .reclbl small{display:block;font-size:11px;color:#9fb3c8;font-weight:400;}
   .measbtn{all:unset;box-sizing:border-box;width:min(360px,92vw);margin-top:12px;text-align:center;padding:13px 4px;border-radius:12px;background:var(--pad);border:2px solid var(--gold,#c9a25c);font-weight:700;font-size:15px;}
   .measbtn span{color:#c9a25c;margin-left:6px;}
   .mtop{width:min(360px,92vw);display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;font-size:20px;}
@@ -175,7 +177,8 @@
     <button class="key btn" data-k="MENU">☰<span>MENU</span></button>
     <button class="key btn" data-k="NEXT">⏭<span>NEXT TEST</span></button>
   </div>
-  <div class="recrow"><button class="rec" data-eye="R" disabled>Record R <span id="rec-R">–</span></button><button class="rec" data-eye="L" disabled>Record L <span id="rec-L">–</span></button></div>
+  <div class="recrow"><div class="reclbl">Unaided</div><button class="rec" data-eye="uR" disabled>R <span id="rec-uR">–</span></button><button class="rec" data-eye="uL" disabled>L <span id="rec-uL">–</span></button></div>
+  <div class="recrow"><div class="reclbl">Aided<small>with glasses</small></div><button class="rec" data-eye="aR" disabled>R <span id="rec-aR">–</span></button><button class="rec" data-eye="aL" disabled>L <span id="rec-aL">–</span></button></div>
   <button class="measbtn" id="measbtn">&#128207; Measure distance <span id="dist-now"></span></button>
   </div>
   </div>
@@ -470,7 +473,7 @@
     $("open-eye").hidden = eye; $("eye-live").hidden = !eye;
     if(eye) showStatus(m);
     var e = (m.visit && m.visit.eye) || {};
-    $("rec-R").textContent = e.R ? e.R.line : "–"; $("rec-L").textContent = e.L ? e.L.line : "–";
+    ["uR","uL","aR","aL"].forEach(function(k){ var x = e[k] || (k === "uR" ? e.R : k === "uL" ? e.L : null); $("rec-" + k).textContent = x ? x.line : "–"; });
     $("dist-now").textContent = m.distance ? "(now " + (+m.distance).toFixed(1) + " m)" : "";
     Array.prototype.forEach.call(document.querySelectorAll(".rec"), function(b){ b.disabled = !(eye && m.canRecord); });
     var f = page === "field";
