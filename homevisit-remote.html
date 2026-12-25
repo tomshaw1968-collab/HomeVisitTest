@@ -624,33 +624,32 @@
     function buzz(){ if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} }
     $("k-main").addEventListener("click", function(){
       if(!st) return; buzz();
-      if(st.phase === "fading") sendK({cmd: "read"});
-      else if(st.phase === "hold") sendK({cmd: "done"});
-      else if(st.phase === "done") sendK({cmd: "restart"});
+      if(st.phase === "practice" || st.phase === "test") sendK({cmd: "next"});
       else sendK({cmd: "start"});
     });
     $("k-back").addEventListener("click", function(){ sendK({cmd: "back"}); });
-    $("k-cant").addEventListener("click", function(){ buzz(); sendK({cmd: "cant"}); });
-    $("k-tiles").addEventListener("click", function(e){ var b = e.target.closest(".ktile"); if(b && st && st.phase === "hold"){ buzz(); sendK({cmd: "mark", i: +b.dataset.i}); } });
+    $("k-cant").addEventListener("click", function(){ buzz(); sendK({cmd: "none"}); });
+    $("k-tiles").addEventListener("click", function(e){ var b = e.target.closest(".ktile"); if(b && st && (st.phase === "practice" || st.phase === "test")){ buzz(); sendK({cmd: "mark", i: +b.dataset.i}); } });
     Array.prototype.forEach.call(document.querySelectorAll("#k-eyes button"), function(b){ b.addEventListener("click", function(){ sendK({cmd: "eye", eye: b.dataset.e}); }); });
     return {
       fromLaptop: function(m){
         var on = m.page === "contrast" && m.contrast;
         $("open-contrast").hidden = !!on; $("contrast-live").hidden = !on;
         if(!on) return;
-        var c = st = m.contrast;
+        var c = st = m.contrast, P = c.phase, live = P === "practice" || P === "test";
         Array.prototype.forEach.call(document.querySelectorAll("#k-eyes button"), function(b){ b.classList.toggle("on", b.dataset.e === c.eye); });
-        var P = c.phase;
-        $("k-head").textContent = P === "done" ? "Finished" : P === "intro" ? "Ready to start" : "Try " + c.trial + " of " + c.total;
-        $("k-sub").textContent = P === "fading" ? "Letters getting darker \u00b7 now " + c.pct + " contrast" : P === "hold" ? "Stopped at " + c.pct + " contrast \u2013 tap each letter read correctly" : P === "ready" ? "New letters ready" : "";
-        $("k-tiles").innerHTML = (P === "ready" || P === "fading" || P === "hold") ? c.letters.map(function(L, i){ return "<button class='ktile" + (c.marks[i] ? " on" : "") + (P !== "hold" ? " dim" : "") + "' data-i='" + i + "'>" + L + "</button>"; }).join("") : "";
+        $("k-head").textContent = P === "done" ? "Finished" : P === "intro" ? "Ready to start" : P === "practice" ? "Practice set (full black)" : "Set " + c.set + " of " + c.total + " \u00b7 " + c.pct + " contrast";
+        $("k-sub").textContent = live ? "Tap each letter read correctly, then Next" : (c.age ? "Age " + c.age + " \u00b7 typical " + c.bench.toFixed(2) : "No age entered \u2013 add it on the laptop");
+        $("k-tiles").innerHTML = live ? c.letters.map(function(L, i){ return "<button class='ktile" + (c.marks[i] ? " on" : "") + "' data-i='" + i + "'>" + L + "</button>"; }).join("") : "";
         var n = (c.marks || []).filter(Boolean).length;
-        $("k-note").textContent = P === "hold" ? (n >= 2 ? n + " of 3 \u2013 passes. Tap Done." : n + " of 3 \u2013 needs 2. Done will carry on getting darker.") : P === "fading" ? "Patient says the letters \u2192 tap Can read" : "";
-        $("k-main").textContent = P === "fading" ? "Can read" : P === "hold" ? "Done" : P === "done" ? "Test again" : "Start";
-        $("k-cant").disabled = !(P === "fading" || P === "hold");
-        $("k-back").disabled = !(c.tries && c.tries.length) || P === "done";
-        $("k-resh").textContent = P === "done" ? "Result (saved)" : "Tries so far";
-        $("k-res").textContent = P === "done" ? "log CS " + Number(c.result).toFixed(2) + " \u2013 " + c.verdict : (c.tries.length ? c.tries.map(function(x){ return "log CS " + x.toFixed(2); }).join(" \u00b7 ") : "\u2013");
+        $("k-note").textContent = live ? (n >= 2 ? n + " of 3 \u2013 passes" : n + " of 3 \u2013 needs 2 to pass") : "";
+        $("k-main").textContent = live ? "Next \u25b6" : P === "done" ? "Test again" : "Start";
+        $("k-cant").textContent = "Can't read any";
+        $("k-cant").disabled = !live;
+        $("k-back").textContent = "\u25c0 Back";
+        $("k-back").disabled = P !== "test" && P !== "done";
+        $("k-resh").textContent = P === "done" ? "Result (saved)" : "Best so far";
+        $("k-res").textContent = P === "done" ? "log CS " + Number(c.result).toFixed(2) + " \u2013 " + c.verdict : (c.best ? "Set " + c.best + " (log CS " + ((c.best - 1) * 0.15).toFixed(2) + ")" : "\u2013");
       }
     };
   })();
