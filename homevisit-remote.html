@@ -115,7 +115,10 @@
   .cn{all:unset;flex:1;text-align:center;padding:11px 0;border-radius:12px;background:#162c48;border:2px solid #24446b;font-weight:700;font-size:14px;}
   .cprog{display:flex;gap:6px;justify-content:center;margin-top:10px;} .cprog span{width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;background:#162c48;color:#9fb3c8;}
   .cprog .g{background:#1e6b3f;color:#fff;} .cprog .r{background:#7a2a2a;color:#fff;} .cprog .y{background:#5a4a1e;color:#fff;} .cprog .cur{outline:2px solid #c9a25c;}
-  .tabs button{font-size:13px!important;}
+  .tabs button{font-size:12px!important;padding-left:2px!important;padding-right:2px!important;}
+  .kgo{background:#c9a25c;color:#0b1626;font-size:19px;padding:20px 0;}
+  .ktile{all:unset;width:86px;height:86px;border-radius:14px;background:#162c48;border:2px solid #24446b;font:800 52px Arial;color:#c9a25c;display:flex;align-items:center;justify-content:center;margin:10px 4px 0;}
+  .ktile.on{background:#1e6b3f;border-color:#1e6b3f;color:#fff;} .ktile.dim{opacity:.45;}
   .mnote{width:min(360px,92vw);margin-top:10px;background:rgba(224,160,48,.15);border:1px solid #e0a030;color:#f0c070;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;}
   .feye{font-size:26px;font-weight:700;margin-top:24px;}
   .fbar{width:100%;height:12px;background:var(--pad);border-radius:6px;margin:14px 0 6px;overflow:hidden;} .fbar div{height:100%;width:0;background:var(--gold);transition:width .3s;}
@@ -170,7 +173,7 @@
     <button class="homebtn" id="homebtn">&#8962; Home</button></div>
   </div>
   <div class="pat" id="pat"></div>
-  <div class="tabs" id="tabs"><button data-tab="eye" class="on">Eye</button><button data-tab="field">Field</button><button data-tab="near">Near</button><button data-tab="colour">Colour</button><button data-tab="ret">Retinal</button></div>
+  <div class="tabs" id="tabs"><button data-tab="eye" class="on">Eye</button><button data-tab="field">Field</button><button data-tab="near">Near</button><button data-tab="colour">Colour</button><button data-tab="contrast">Contrast</button><button data-tab="ret">Retinal</button></div>
   <div class="panel" id="p-eye">
   <div class="openbox" id="open-eye" hidden><div class="small2">The laptop is showing something else.</div><button class="go2" data-open="eyetest">Open Eye Test on the laptop</button></div>
   <div id="eye-live">
@@ -238,6 +241,18 @@
       <div class="cprog" id="c-prog"></div>
       <div class="crow"><button class="cn" id="c-back">&#9664; Back</button><button class="cn" id="c-new">New plate</button><button class="cn" id="c-skip">Skip &#9654;</button></div>
       <div class="ccard cleft"><div class="small2" id="c-sofarh">So far</div><div id="c-sofar" style="font-size:15px;margin-top:4px"></div><div class="small2" id="c-hs" style="margin-top:6px"></div></div>
+    </div>
+  </div>
+  <div class="panel" id="p-contrast" hidden>
+    <div class="openbox" id="open-contrast" hidden><div class="small2">The laptop is showing something else.</div><button class="go2" data-open="contrast">Open Contrast on the laptop</button></div>
+    <div id="contrast-live" hidden style="width:100%;display:flex;flex-direction:column;align-items:center">
+      <div class="cseg" id="k-eyes"><button data-e="B">Both eyes</button><button data-e="R">Right</button><button data-e="L">Left</button></div>
+      <div class="ccard"><div class="small2" id="k-head">Try 1 of 3</div><div class="small2" id="k-sub" style="margin-top:4px"></div>
+        <div class="crow" id="k-tiles" style="justify-content:center;width:auto"></div>
+        <div class="small2" id="k-note" style="margin-top:8px"></div></div>
+      <div class="crow"><button class="cb kgo" id="k-main">Start</button></div>
+      <div class="crow"><button class="cn" id="k-back">&#9664; Undo last try</button><button class="cn" id="k-cant">Can't read at all</button></div>
+      <div class="ccard cleft"><div class="small2" id="k-resh">Tries so far</div><div id="k-res" style="font-size:15px;margin-top:4px">–</div></div>
     </div>
   </div>
   <div class="panel" id="p-ret" hidden>
@@ -602,6 +617,44 @@
     };
   })();
 
+  // ---------- Contrast sensitivity (letters fade in on the laptop; the tester stops them and marks what was read) ----------
+  var Contrast = (function(){
+    var st = null;
+    function sendK(o){ if(conn && conn.open){ o.t = "contrast"; try{ conn.send(o); }catch(e){} } }
+    function buzz(){ if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} }
+    $("k-main").addEventListener("click", function(){
+      if(!st) return; buzz();
+      if(st.phase === "fading") sendK({cmd: "read"});
+      else if(st.phase === "hold") sendK({cmd: "done"});
+      else if(st.phase === "done") sendK({cmd: "restart"});
+      else sendK({cmd: "start"});
+    });
+    $("k-back").addEventListener("click", function(){ sendK({cmd: "back"}); });
+    $("k-cant").addEventListener("click", function(){ buzz(); sendK({cmd: "cant"}); });
+    $("k-tiles").addEventListener("click", function(e){ var b = e.target.closest(".ktile"); if(b && st && st.phase === "hold"){ buzz(); sendK({cmd: "mark", i: +b.dataset.i}); } });
+    Array.prototype.forEach.call(document.querySelectorAll("#k-eyes button"), function(b){ b.addEventListener("click", function(){ sendK({cmd: "eye", eye: b.dataset.e}); }); });
+    return {
+      fromLaptop: function(m){
+        var on = m.page === "contrast" && m.contrast;
+        $("open-contrast").hidden = !!on; $("contrast-live").hidden = !on;
+        if(!on) return;
+        var c = st = m.contrast;
+        Array.prototype.forEach.call(document.querySelectorAll("#k-eyes button"), function(b){ b.classList.toggle("on", b.dataset.e === c.eye); });
+        var P = c.phase;
+        $("k-head").textContent = P === "done" ? "Finished" : P === "intro" ? "Ready to start" : "Try " + c.trial + " of " + c.total;
+        $("k-sub").textContent = P === "fading" ? "Letters getting darker \u00b7 now " + c.pct + " contrast" : P === "hold" ? "Stopped at " + c.pct + " contrast \u2013 tap each letter read correctly" : P === "ready" ? "New letters ready" : "";
+        $("k-tiles").innerHTML = (P === "ready" || P === "fading" || P === "hold") ? c.letters.map(function(L, i){ return "<button class='ktile" + (c.marks[i] ? " on" : "") + (P !== "hold" ? " dim" : "") + "' data-i='" + i + "'>" + L + "</button>"; }).join("") : "";
+        var n = (c.marks || []).filter(Boolean).length;
+        $("k-note").textContent = P === "hold" ? (n >= 2 ? n + " of 3 \u2013 passes. Tap Done." : n + " of 3 \u2013 needs 2. Done will carry on getting darker.") : P === "fading" ? "Patient says the letters \u2192 tap Can read" : "";
+        $("k-main").textContent = P === "fading" ? "Can read" : P === "hold" ? "Done" : P === "done" ? "Test again" : "Start";
+        $("k-cant").disabled = !(P === "fading" || P === "hold");
+        $("k-back").disabled = !(c.tries && c.tries.length) || P === "done";
+        $("k-resh").textContent = P === "done" ? "Result (saved)" : "Tries so far";
+        $("k-res").textContent = P === "done" ? "log CS " + Number(c.result).toFixed(2) + " \u2013 " + c.verdict : (c.tries.length ? c.tries.map(function(x){ return "log CS " + x.toFixed(2); }).join(" \u00b7 ") : "\u2013");
+      }
+    };
+  })();
+
   var wakeLock = null;
   function keepAwake(){
     if(!("wakeLock" in navigator) || document.hidden) return;
@@ -613,12 +666,12 @@
 
   // ---------- Home Visit: which page the laptop shows ----------
   var page = "", tab = "eye", userTab = false;
-  function setTab(t){ tab = t; if(t === "near") Near.show(); ["eye","field","near","colour","ret"].forEach(function(x){ $("p-" + x).hidden = x !== t; }); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.tab === t); }); }
+  function setTab(t){ tab = t; if(t === "near") Near.show(); ["eye","field","near","colour","contrast","ret"].forEach(function(x){ $("p-" + x).hidden = x !== t; }); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.tab === t); }); }
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ setTab(b.dataset.tab); }); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function(b){ b.addEventListener("click", function(){ if(conn && conn.open) try{ conn.send({t:"open", page:b.dataset.open}); }catch(e){} }); });
   $("homebtn").addEventListener("click", function(){ if(conn && conn.open) try{ conn.send({t:"home"}); }catch(e){} });
   function onPage(m){
-    if(m.page !== page){ page = m.page; if(tab !== "near"){ if(page === "eyetest") setTab("eye"); else if(page === "field") setTab("field"); else if(page === "colour") setTab("colour"); } }
+    if(m.page !== page){ page = m.page; if(tab !== "near"){ if(page === "eyetest") setTab("eye"); else if(page === "field") setTab("field"); else if(page === "colour") setTab("colour"); else if(page === "contrast") setTab("contrast"); } }
     $("pat").textContent = m.patient ? "Patient: " + m.patient : "No patient entered on the laptop yet";
     var eye = page === "eyetest";
     $("open-eye").hidden = eye; $("eye-live").hidden = !eye;
@@ -627,6 +680,7 @@
     ["uR","uL","aR","aL"].forEach(function(k){ var x = e[k] || (k === "uR" ? e.R : k === "uL" ? e.L : null); $("rec-" + k).textContent = x ? x.line : "–"; });
     Near.fromLaptop(m);
     Colour.fromLaptop(m);
+    Contrast.fromLaptop(m);
     $("dist-now").textContent = m.distance ? "(now " + (+m.distance).toFixed(1) + " m)" : "";
     Array.prototype.forEach.call(document.querySelectorAll(".rec:not(.nrec)"), function(b){ b.disabled = !(eye && m.canRecord); });
     var f = page === "field";
