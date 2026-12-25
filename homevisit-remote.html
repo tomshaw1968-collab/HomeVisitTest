@@ -95,6 +95,17 @@
   .mrow{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px;}
   .mpm{all:unset;width:52px;height:52px;border-radius:50%;background:#162c48;border:2px solid #24446b;text-align:center;font-size:30px;line-height:50px;font-weight:700;}
   .mval{font-size:30px;font-weight:800;min-width:110px;text-align:center;}
+  .nhead{width:min(360px,92vw);display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+  .nbtn{all:unset;width:64px;height:52px;border-radius:14px;background:var(--pad);border:2px solid #24446b;text-align:center;font:700 22px Georgia,serif;line-height:50px;}
+  .nbtn small{font-family:Arial;font-size:18px;margin-left:2px;} .nbtn:active{border-color:#c9a25c;}
+  .nlabel{text-align:center;} .nlabel b{display:block;font-size:30px;color:#c9a25c;line-height:1;} .nlabel span{font-size:12px;color:var(--muted);}
+  .ncard{position:relative;width:min(360px,92vw);height:300px;margin-top:10px;background:#fbfaf6;color:#111;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;padding:12px 14px;}
+  .ntext{font-family:"Times New Roman",Times,"Noto Serif",serif;text-align:center;line-height:1.25;width:100%;}
+  .ncorner{position:absolute;right:8px;bottom:5px;font:600 11px Arial;color:#aaa;}
+  .nrow2{width:min(360px,92vw);display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px;gap:10px;}
+  .nsmall{all:unset;font-size:13px;font-weight:700;padding:7px 12px;border-radius:10px;background:#13263f;border:1px solid #24446b;white-space:nowrap;}
+  #n-calnote{text-align:right;} #n-calnote a{color:#c9a25c;text-decoration:underline;}
+  .ncalbox{margin:14px 0;border:2px dashed #c9a25c;border-radius:0;box-sizing:border-box;}
   .mnote{width:min(360px,92vw);margin-top:10px;background:rgba(224,160,48,.15);border:1px solid #e0a030;color:#f0c070;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;}
   .feye{font-size:26px;font-weight:700;margin-top:24px;}
   .fbar{width:100%;height:12px;background:var(--pad);border-radius:6px;margin:14px 0 6px;overflow:hidden;} .fbar div{height:100%;width:0;background:var(--gold);transition:width .3s;}
@@ -149,7 +160,7 @@
     <button class="homebtn" id="homebtn">&#8962; Home</button></div>
   </div>
   <div class="pat" id="pat"></div>
-  <div class="tabs" id="tabs"><button data-tab="eye" class="on">Eye Test</button><button data-tab="field">Field Test</button><button data-tab="ret">Retinal</button></div>
+  <div class="tabs" id="tabs"><button data-tab="eye" class="on">Eye Test</button><button data-tab="field">Field</button><button data-tab="near">Near</button><button data-tab="ret">Retinal</button></div>
   <div class="panel" id="p-eye">
   <div class="openbox" id="open-eye" hidden><div class="small2">The laptop is showing something else.</div><button class="go2" data-open="eyetest">Open Eye Test on the laptop</button></div>
   <div id="eye-live">
@@ -189,6 +200,22 @@
       <div class="fbar"><div id="f-bar"></div></div><div class="small2" id="f-count"></div>
       <button class="seen" id="seen" hidden>SEEN</button>
       <div class="small2" id="f-note" style="margin-top:16px;text-align:center"></div>
+    </div>
+  </div>
+  <div class="panel" id="p-near" hidden>
+    <div id="n-main">
+      <div class="nhead"><button class="nbtn" id="n-down" aria-label="Smaller">A<small>−</small></button><div class="nlabel"><b id="n-lbl">N8</b><span>at 40 cm</span></div><button class="nbtn" id="n-up" aria-label="Bigger">A<small>+</small></button></div>
+      <div class="ncard" id="n-card"><div class="ntext" id="n-text"></div><div class="ncorner" id="n-corner">N8</div></div>
+      <div class="nrow2"><button class="nsmall" id="n-new">New words</button><div class="small2" id="n-calnote"></div></div>
+      <div class="recrow"><div class="reclbl">Unaided</div><button class="rec nrec" data-key="uR">R <span id="nr-uR">–</span></button><button class="rec nrec" data-key="uL">L <span id="nr-uL">–</span></button><button class="rec nrec" data-key="uB">Both <span id="nr-uB">–</span></button></div>
+      <div class="recrow"><div class="reclbl">Reading<small>glasses</small></div><button class="rec nrec" data-key="aR">R <span id="nr-aR">–</span></button><button class="rec nrec" data-key="aL">L <span id="nr-aL">–</span></button><button class="rec nrec" data-key="aB">Both <span id="nr-aB">–</span></button></div>
+      <div class="small2" id="n-recnote" style="text-align:center;margin-top:6px"></div>
+    </div>
+    <div id="n-cal" hidden>
+      <div class="small2" style="text-align:center;max-width:340px">Hold a bank card upright against the screen. Use <b>−</b> and <b>+</b> until the card just fits inside the dotted box, then tap <b>Save</b>.</div>
+      <div class="ncalbox" id="n-calbox"></div>
+      <div class="mrow"><button class="mpm" id="n-cminus">−</button><button class="mgo" id="n-csave" style="width:150px;margin-top:0">Save</button><button class="mpm" id="n-cplus">+</button></div>
+      <button class="nsmall" id="n-ccancel" style="margin-top:10px">Cancel</button>
     </div>
   </div>
   <div class="panel" id="p-ret" hidden>
@@ -451,6 +478,78 @@
     };
   })();
 
+  // ---------- Near vision on the phone (N-point reading card at 40 cm) ----------
+  // N sizes are Times New Roman point sizes. To keep the letters the right size whatever serif font the phone has,
+  // the font is scaled so its x-height matches Times New Roman's (0.448 of the point size).
+  var Near = (function(){
+    var SIZES = [5, 6, 8, 10, 12, 14, 18, 24, 36, 48], idx = 2, MMKEY = "hv-phone-mmpx", DEFAULT_MM = 0.1818;   // S23+ estimate until checked with a card
+    var SHORT = ["open the door", "a cup of tea", "time for bed", "rain or shine", "go for a walk", "warm and dry", "come in now", "fish and chips", "a sunny day", "the red bus"];
+    var MID = ["The postman left a parcel at the front door this morning.", "We walked along the river and fed the ducks.", "Please put the kettle on and make a pot of tea.",
+               "The garden looks lovely after all the rain this week.", "The bus into town leaves from the end of the road.", "She bought fresh bread and milk at the corner shop.",
+               "There is a good film on the television tonight.", "Remember to water the tomatoes before it gets dark."];
+    var LONG = ["Take one tablet twice a day with food, and keep out of the reach of children.", "The library is open from nine until five on weekdays, and until noon on Saturday.",
+                "Turn left at the church, then follow the lane past the farm until you reach the bridge.", "Mix the flour and butter together, then add the sugar and a little milk.",
+                "The doctor will see you at ten o'clock, so please arrive a few minutes early.", "Our neighbours have a small brown dog that barks at every passing car."];
+    var xr = null, words = "", lastM = null;
+    function mmPerPx(){ var v = NaN; try{ v = parseFloat(localStorage.getItem(MMKEY)); }catch(e){} return v > 0.05 && v < 0.5 ? v : null; }
+    function xRatio(){
+      if(xr) return xr;
+      var c = document.createElement("canvas").getContext("2d"); c.font = '200px "Times New Roman", Times, "Noto Serif", serif';
+      var m = c.measureText("x"); xr = (m.actualBoundingBoxAscent || 90) / 200; if(!(xr > 0.3 && xr < 0.7)) xr = 0.448; return xr;
+    }
+    function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
+    function newWords(){
+      var n = SIZES[idx];
+      words = n >= 24 ? pick(SHORT) : n >= 12 ? pick(MID) : pick(LONG) + " " + pick(LONG.concat(MID));
+      draw();
+    }
+    function draw(){
+      var n = SIZES[idx], mm = mmPerPx() || DEFAULT_MM;
+      var px = n * 0.3528 * 0.448 / (xRatio() * mm);
+      var t = $("n-text"); t.style.fontSize = px.toFixed(2) + "px"; t.textContent = words;
+      $("n-lbl").textContent = "N" + n; $("n-corner").textContent = "N" + n;
+      $("n-down").disabled = idx === 0; $("n-up").disabled = idx === SIZES.length - 1;
+      $("n-calnote").innerHTML = mmPerPx() ? "Size checked \u2713 <a href='#' id='n-recal'>Check again</a>" : "<a href='#' id='n-recal'>Check the size with a bank card</a>";
+      var a = $("n-recal"); if(a) a.onclick = function(e){ e.preventDefault(); calOpen(); };
+      paintRec();
+    }
+    function paintRec(){
+      var m = lastM, ok = conn && conn.open && m && m.patient, near = (m && m.visit && m.visit.near) || {};
+      ["uR","uL","uB","aR","aL","aB"].forEach(function(k){ $("nr-" + k).textContent = near[k] ? near[k].size : "–"; });
+      Array.prototype.forEach.call(document.querySelectorAll(".nrec"), function(b){ b.disabled = !ok; });
+      $("n-recnote").textContent = ok ? "Tap to record the smallest size read at 40 cm." : (conn && conn.open ? "Enter the patient on the laptop to record results." : "Connect to the laptop to record results.");
+    }
+    function step(d){ var n = Math.max(0, Math.min(SIZES.length - 1, idx + d)); if(n !== idx){ idx = n; newWords(); } }
+    $("n-up").addEventListener("click", function(){ step(1); });
+    $("n-down").addEventListener("click", function(){ step(-1); });
+    $("n-new").addEventListener("click", newWords);
+    Array.prototype.forEach.call(document.querySelectorAll(".nrec"), function(b){
+      b.addEventListener("click", function(){
+        if(!(conn && conn.open)) return;
+        try{ conn.send({t:"near", key: b.dataset.key, size: "N" + SIZES[idx]}); }catch(e){}
+        if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
+        b.classList.add("pressed"); setTimeout(function(){ b.classList.remove("pressed"); }, 250);
+      });
+    });
+    // one-off size check: a bank card (85.6 mm long) held upright against the screen
+    var calH = 470, calTimer = null;
+    function calDraw(){ var b = $("n-calbox"); b.style.height = calH + "px"; b.style.width = Math.round(calH * 53.98 / 85.6) + "px"; }
+    function calOpen(){ var mm = mmPerPx() || DEFAULT_MM; calH = Math.round(85.6 / mm); calDraw(); $("n-main").hidden = true; $("n-cal").hidden = false; }
+    function calClose(){ $("n-cal").hidden = true; $("n-main").hidden = false; draw(); }
+    function hold(btn, d){
+      function go(){ calH = Math.max(250, Math.min(700, calH + d)); calDraw(); }
+      btn.addEventListener("pointerdown", function(e){ e.preventDefault(); go(); var n = 0; calTimer = setInterval(function(){ n++; if(n > 4) go(); }, 80); });
+      ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ btn.addEventListener(ev, function(){ clearInterval(calTimer); }); });
+    }
+    hold($("n-cminus"), -1); hold($("n-cplus"), 1);
+    $("n-csave").addEventListener("click", function(){ store(MMKEY, String(85.6 / calH)); calClose(); });
+    $("n-ccancel").addEventListener("click", calClose);
+    return {
+      show: function(){ if(!words) newWords(); else draw(); },
+      fromLaptop: function(m){ lastM = m; if(!$("p-near").hidden) paintRec(); }
+    };
+  })();
+
   var wakeLock = null;
   function keepAwake(){
     if(!("wakeLock" in navigator) || document.hidden) return;
@@ -462,20 +561,21 @@
 
   // ---------- Home Visit: which page the laptop shows ----------
   var page = "", tab = "eye", userTab = false;
-  function setTab(t){ tab = t; ["eye","field","ret"].forEach(function(x){ $("p-" + x).hidden = x !== t; }); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.tab === t); }); }
+  function setTab(t){ tab = t; if(t === "near") Near.show(); ["eye","field","near","ret"].forEach(function(x){ $("p-" + x).hidden = x !== t; }); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.tab === t); }); }
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ setTab(b.dataset.tab); }); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function(b){ b.addEventListener("click", function(){ if(conn && conn.open) try{ conn.send({t:"open", page:b.dataset.open}); }catch(e){} }); });
   $("homebtn").addEventListener("click", function(){ if(conn && conn.open) try{ conn.send({t:"home"}); }catch(e){} });
   function onPage(m){
-    if(m.page !== page){ page = m.page; if(page === "eyetest") setTab("eye"); else if(page === "field") setTab("field"); }
+    if(m.page !== page){ page = m.page; if(tab !== "near"){ if(page === "eyetest") setTab("eye"); else if(page === "field") setTab("field"); } }
     $("pat").textContent = m.patient ? "Patient: " + m.patient : "No patient entered on the laptop yet";
     var eye = page === "eyetest";
     $("open-eye").hidden = eye; $("eye-live").hidden = !eye;
     if(eye) showStatus(m);
     var e = (m.visit && m.visit.eye) || {};
     ["uR","uL","aR","aL"].forEach(function(k){ var x = e[k] || (k === "uR" ? e.R : k === "uL" ? e.L : null); $("rec-" + k).textContent = x ? x.line : "–"; });
+    Near.fromLaptop(m);
     $("dist-now").textContent = m.distance ? "(now " + (+m.distance).toFixed(1) + " m)" : "";
-    Array.prototype.forEach.call(document.querySelectorAll(".rec"), function(b){ b.disabled = !(eye && m.canRecord); });
+    Array.prototype.forEach.call(document.querySelectorAll(".rec:not(.nrec)"), function(b){ b.disabled = !(eye && m.canRecord); });
     var f = page === "field";
     $("open-field").hidden = f; $("field-live").hidden = !f;
     if(f && m.field){
@@ -494,7 +594,7 @@
     var sb = $("seen");
     sb.addEventListener("pointerdown", function(e){ e.preventDefault(); sb.classList.add("pressed"); if(navigator.vibrate) try{ navigator.vibrate(20); }catch(x){} if(conn && conn.open) try{ conn.send({t:"seen"}); }catch(x){} });
     ["pointerup","pointercancel","pointerleave"].forEach(function(ev){ sb.addEventListener(ev, function(){ sb.classList.remove("pressed"); }); });
-    Array.prototype.forEach.call(document.querySelectorAll(".rec"), function(b){
+    Array.prototype.forEach.call(document.querySelectorAll(".rec:not(.nrec)"), function(b){
       b.addEventListener("pointerdown", function(e){ e.preventDefault(); b.classList.add("pressed"); });
       b.addEventListener("pointerup", function(){ b.classList.remove("pressed"); });
       b.addEventListener("click", function(){ if(navigator.vibrate) try{ navigator.vibrate(25); }catch(x){} if(conn && conn.open) try{ conn.send({t:"record", eye:b.dataset.eye}); }catch(x){} });
