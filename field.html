@@ -177,23 +177,35 @@ function startTest(cfg){
   T.lastLookReminder = 0;
   beginEye();
 }
-var INTRO = "Hello. This is the Jacqueline Meade Opticians home visit field test. " + DISCLAIMER +
-  " Keep looking at the orange dot in the middle. Small lights will flash around it. Press the button each time you see one, even if it's faint.";
+// What the patient hears, with the key points shown as text in the headset while it's spoken (cap = [title, lines...]).
+function introWords(){
+  return "Hello, and welcome to the Jacqueline Meade Opticians home visit field test. This is new technology we've brought specially for our home visits, " +
+    "so you can have your side vision checked without leaving home. It's a quick screening check, and if anything needs a closer look, we'll arrange a full test at the practice. " +
+    "Keep looking at the orange dot in the middle. Small lights will flash around it. " +
+    (T.mode === "voice" ? "Say yes each time you see one, even if it's faint." : "Press the button each time you see one, even if it's faint.");
+}
+function introCap(){
+  return ["Welcome", "Your home visit field test", "New technology, brought specially for our home visits", "A quick check of your side vision, without leaving home",
+          "\u25CF  Keep looking at the orange dot", T.mode === "voice" ? "\u25CF  Say \u201cyes\u201d when you see a light" : "\u25CF  Press the button when you see a light"];
+}
 function eyeWords(e){ return e === "R" ? "right" : "left"; }
+function eyeCap(first){ return (first ? [first, "Now your " + eyeWords(T.eye) + " eye"] : ["Now your " + eyeWords(T.eye) + " eye"]).concat(["Keep looking at the orange dot", T.mode === "voice" ? "Say \u201cyes\u201d when you see a light" : "Press the button when you see a light"]); }
+// speak, show the words in the headset, then start the lights once they've had time to settle on the dot
+function sayThen(text, cap){ T.caption = cap || null; sendState(); say(text); later(speakMs(text), nextTrial); }
 function beginEye(){
   T.eye = T.eyes[T.eyeIdx];
   E = newEyeState(T.eye);
-  var words;
+  var words, cap;
   if(T.eyeIdx === 0){
-    words = INTRO + (T.showPractice ? " First, a short practice with some bright lights." : " Now we'll test your " + eyeWords(T.eye) + " eye.");
+    words = introWords() + (T.showPractice ? " Let's start with a short practice." : " Now let's check your " + eyeWords(T.eye) + " eye.");
+    cap = introCap().concat([T.showPractice ? "First, a short practice" : "Starting with your " + eyeWords(T.eye) + " eye"]);
   } else {
-    words = "Now we'll test your " + eyeWords(T.eye) + " eye. Keep looking at the orange dot.";
+    words = "Now let's check your " + eyeWords(T.eye) + " eye. Keep looking at the orange dot.";
+    cap = eyeCap();
   }
   if(T.showPractice && T.eyeIdx === 0){ startTraining(); } else T.phase = "testing";
   T.trainResult = T.trainResult || null;
-  sendState();
-  say(words);
-  later(speakMs(words), nextTrial);
+  sayThen(words, cap);
 }
 function startTraining(){
   T.phase = "practice";
@@ -206,24 +218,25 @@ function startTraining(){
 function trainingDone(){
   var t = E.train, pass = t.seen >= CFG.training.needSeen && t.falsePress <= CFG.training.maxFalse;
   if(pass){
-    T.trainResult = "passed"; T.phase = "testing"; sendState();
-    var w = "Well done. Now we'll test your " + eyeWords(T.eye) + " eye. Keep looking at the orange dot.";
-    say(w); later(speakMs(w), nextTrial); return;
+    T.trainResult = "passed"; T.phase = "testing";
+    sayThen("That's perfect. Now let's check your " + eyeWords(T.eye) + " eye. Keep looking at the orange dot.", eyeCap("That's perfect")); return;
   }
   if(T.trainTry < CFG.training.tries){
-    T.trainResult = "retrying"; startTraining(); sendState();
-    var w2 = t.seen < CFG.training.needSeen ? "Let's try that again. Press the button as soon as you see a light, even a faint one."
-                                            : "Let's try that again. Only press when you see a light.";
-    say(w2); later(speakMs(w2), nextTrial); return;
+    T.trainResult = "retrying"; startTraining();
+    var press = T.mode === "voice" ? "Say yes" : "Press";
+    if(t.seen < CFG.training.needSeen) sayThen("Let's have another go. " + press + " as soon as you see a light, even a faint one.", ["Let's have another go", press + " as soon as you see a light", "even a faint one"]);
+    else sayThen("Let's have another go. Just wait until you see a light.", ["Let's have another go", "Just wait until you see a light"]);
+    return;
   }
-  T.trainResult = "needs help"; T.phase = "trainfail"; sendState();
-  say("Please wait a moment. The tester will help you.");
+  T.trainResult = "needs help"; T.phase = "trainfail"; T.caption = ["Thank you", "Please wait a moment", "the optician will help you"]; sendState();
+  say("Thank you. Please wait a moment, and the optician will help you.");
 }
-function retryTraining(){ if(T.phase !== "trainfail") return; T.trainTry = 0; startTraining(); sendState(); var w = "Let's practise again. Keep looking at the orange dot, and press when you see a light."; say(w); later(speakMs(w), nextTrial); }
-function skipTraining(){ if(T.phase !== "trainfail") return; T.trainResult = "skipped by tester"; T.phase = "testing"; sendState(); var w = "Now we'll test your " + eyeWords(T.eye) + " eye. Keep looking at the orange dot."; say(w); later(speakMs(w), nextTrial); }
+function retryTraining(){ if(T.phase !== "trainfail") return; T.trainTry = 0; startTraining(); sayThen("Let's practise again. Keep looking at the orange dot, and " + (T.mode === "voice" ? "say yes" : "press") + " when you see a light.", ["Let's practise again"].concat(eyeCap().slice(-2))); }
+function skipTraining(){ if(T.phase !== "trainfail") return; T.trainResult = "skipped by tester"; T.phase = "testing"; sayThen("Now let's check your " + eyeWords(T.eye) + " eye. Keep looking at the orange dot.", eyeCap()); }
 
 function nextTrial(){
   if(T.phase !== "practice" && T.phase !== "testing") return;
+  if(T.caption){ T.caption = null; sendState(); later(1500, nextTrial); return; }
   var s;
   if(T.phase === "practice"){
     if(E.train.list.length === 0){ trainingDone(); return; }
@@ -269,7 +282,7 @@ function judge(s, win){
   else if(s.kind === "tblank"){ if(seen) E.train.falsePress++; }
   // spoken reminder if the patient keeps looking away (at most once a minute)
   if(s.kind === "blind" && seen && E.fl[1] >= 2 && E.fl[0]/E.fl[1] > 0.2 && now() - (T.lastLookReminder || 0) > 60000){
-    T.lastLookReminder = now(); say("Remember to keep looking at the orange dot.");
+    T.lastLookReminder = now(); say("You're doing well. Remember to keep looking at the orange dot.");
   }
   sendState();
   later(rnd(CFG.gapMs[0], CFG.gapMs[1]), nextTrial);
@@ -298,8 +311,8 @@ function finishEye(){
     fl: E.fl, fp: E.fp, reliable: reliable, secs: Math.round((Date.now() - E.started)/1000)
   };
   T.eyeIdx++;
-  if(T.eyeIdx < T.eyes.length){ T.phase = "break"; sendState(); say("That eye is done. Let's take a short rest."); }
-  else { T.phase = "done"; sendState(); sendResult(); say("That's all done. Thank you. Remember, this was an indicative test only, and is not a substitute for a full field test at the practice."); }
+  if(T.eyeIdx < T.eyes.length){ T.phase = "break"; T.caption = ["Well done", "That eye is finished", "Let's take a short rest"]; sendState(); say("Well done, that eye is finished. Let's take a short rest."); }
+  else { T.phase = "done"; T.caption = ["All done \u2013 thank you", "You did really well", "Your optician will talk you through the results"]; sendState(); sendResult(); say("All done, thank you. You did really well. Your optician will talk you through the results."); }
 }
 
 function pause(){
@@ -308,14 +321,14 @@ function pause(){
   if(T.stim && T.stim.kind === "point"){ E.queue.unshift(T.stim.ref); }  // re-show the spot that was interrupted
   if(T.stim && T.stim.kind === "practice"){ E.train.list.unshift("light"); }
   T.stim = null;
-  T.pausedFrom = T.phase; T.phase = "paused"; sendState();
+  T.pausedFrom = T.phase; T.phase = "paused"; T.caption = ["Short rest", "Relax for a moment"]; sendState();
   say("Let's take a short rest.");
 }
 function resume(){
   if(T.phase !== "paused") return;
-  T.phase = T.pausedFrom; sendState(); var w = "Ready? Keep looking at the orange dot."; say(w); later(speakMs(w), nextTrial);
+  T.phase = T.pausedFrom; sayThen("Ready? Keep looking at the orange dot.", ["Ready?"].concat(eyeCap().slice(-2)));
 }
-function stopAll(){ clearTimer(); T.stim = null; T.phase = "idle"; sendState(); }
+function stopAll(){ clearTimer(); T.stim = null; T.caption = null; T.phase = "idle"; sendState(); }
 
 /* ---------------- Status to the phone ---------------- */
 function stateMsg(){
@@ -373,12 +386,12 @@ function onXRFrame(time, frame){
   gl.enable(gl.SCISSOR_TEST);
   var items = itemsToDraw();
   var testing = /^(practice|testing|paused)$/.test(T.phase);
-  var panel = !testing;   // branded panel when no test is running
+  var panel = !testing || !!T.caption;   // branded panel when no test is running, and while instructions are spoken
   pose.views.forEach(function(view){
     var vp = layer.getViewport(view);
     gl.viewport(vp.x, vp.y, vp.width, vp.height); gl.scissor(vp.x, vp.y, vp.width, vp.height);
     var thisEye = view.eye === "left" ? "L" : view.eye === "right" ? "R" : "";
-    var active = !testing || thisEye === T.eye;           // before the test both eyes see the grey and the dot
+    var active = !testing || !!T.caption || thisEye === T.eye;           // before the test both eyes see the grey and the dot
     var g = active ? CFG.bg : 0;
     gl.clearColor(g, g, g, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     if(!active) return;
@@ -398,28 +411,55 @@ function onXRFrame(time, frame){
 var panelProg = null, panelTex = null, panelKey = "", logoImg = new Image();
 logoImg.src = document.querySelector("#ui img").src;
 function panelText(){
-  return T.phase === "break" ? "Short rest" : T.phase === "done" ? "Test complete – thank you" : T.phase === "trainfail" ? "Please wait – the tester will help you" : "Please wait – the test will start shortly";
+  return T.phase === "break" ? "Short rest" : T.phase === "done" ? "All done \u2013 thank you" : T.phase === "trainfail" ? "Please wait \u2013 the optician will help you" : "Please wait \u2013 the test will start shortly";
+}
+// The panel picture (shared by the headset and the screen preview): logo, then either the waiting message or the words being spoken.
+var panelCv = null, panelCvKey = "";
+function makePanel(){
+  var cap = T.caption, key = JSON.stringify(cap) + "|" + panelText() + (logoImg.complete ? "1" : "0");
+  if(panelCv && key === panelCvKey) return false;
+  panelCvKey = key;
+  var W = 1024, H = 768, c = panelCv || (panelCv = document.createElement("canvas")); c.width = W; c.height = H; var x = c.getContext("2d");
+  x.fillStyle = "#0b1626"; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "#c9a25c"; x.lineWidth = 6; x.strokeRect(10, 10, W - 20, H - 20);
+  var y = 50;
+  if(logoImg.complete && logoImg.naturalWidth){ x.filter = "invert(1)"; var lw = cap ? 500 : 720, lh = lw * logoImg.naturalHeight / logoImg.naturalWidth; x.drawImage(logoImg, (W - lw)/2, y, lw, lh); x.filter = "none"; y += lh; }
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  if(!cap){
+    x.fillStyle = "#f2efe8"; x.font = "bold 62px Georgia"; x.fillText("Home Visit Field Test", W/2, y + 110);
+    x.fillStyle = "#c9a25c"; x.font = "bold 36px Arial"; x.fillText("A quick check of your side vision", W/2, y + 170);
+    x.fillStyle = "#9fb3c8"; x.font = "36px Arial"; x.fillText(panelText(), W/2, H - 80);
+    return true;
+  }
+  // title in gold, then the key points, wrapped; shrink the text if it would not fit
+  var lines = cap.slice(1), size = 50, out;
+  function wrap(t, maxW){ var w = t.split(" "), l = "", r = []; w.forEach(function(word){ var tt = l ? l + " " + word : word; if(x.measureText(tt).width > maxW && l){ r.push(l); l = word; } else l = tt; }); r.push(l); return r; }
+  for(;;){
+    x.font = size + "px Arial"; out = [];
+    lines.forEach(function(t, k){ wrap(t, W - 140).forEach(function(p, n){ out.push({t: p, gap: n === 0 && k > 0}); }); });
+    var need = y + 60 + size*1.3 + out.length * size * 1.35 + out.filter(function(o){ return o.gap; }).length * size * 0.35;
+    if(need < H - 50 || size <= 28) break; size -= 2;
+  }
+  var blockH = size * 1.35 + size * 0.6 + out.length * size * 1.35 + out.filter(function(o){ return o.gap; }).length * size * 0.35;
+  var ty = Math.max(y + 70 + size, y + (H - 30 - y - blockH) / 2 + size * 1.1);   // centred in the space under the logo
+  x.fillStyle = "#c9a25c"; x.font = "bold " + Math.round(size * 1.35) + "px Arial"; x.fillText(cap[0], W/2, ty);
+  ty += size * 0.6;
+  x.font = size + "px Arial";
+  out.forEach(function(o){ ty += (o.gap ? size * 0.35 : 0) + size * 1.35; x.fillStyle = /^\u25CF/.test(o.t) ? "#ffffff" : "#dfe6ee"; x.fillText(o.t, W/2, ty); });
+  return true;
 }
 function drawPanel(view){
   if(!panelProg){
-    var vs = "attribute vec2 a;uniform mat4 P;varying vec2 v;void main(){v=a*0.5+0.5;gl_Position=P*vec4(a.x*0.62,a.y*0.31,-2.0,1.0);}";
+    var vs = "attribute vec2 a;uniform mat4 P;varying vec2 v;void main(){v=a*0.5+0.5;gl_Position=P*vec4(a.x*0.62,a.y*0.465,-2.0,1.0);}";
     var fs = "precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vec2(v.x,1.0-v.y));}";
     function sh(tp, src){ var o = gl.createShader(tp); gl.shaderSource(o, src); gl.compileShader(o); return o; }
     panelProg = gl.createProgram(); gl.attachShader(panelProg, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(panelProg, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(panelProg);
     panelTex = gl.createTexture();
   }
-  var key = panelText() + (logoImg.complete ? "1" : "0");
   gl.bindTexture(gl.TEXTURE_2D, panelTex);
-  if(key !== panelKey){
-    panelKey = key;
-    var c = document.createElement("canvas"); c.width = 1024; c.height = 512; var x = c.getContext("2d");
-    x.fillStyle = "#0b1626"; x.fillRect(0, 0, 1024, 512);
-    x.strokeStyle = "#c9a25c"; x.lineWidth = 6; x.strokeRect(10, 10, 1004, 492);
-    if(logoImg.complete && logoImg.naturalWidth){ x.filter = "invert(1)"; var w = 760, h = w * logoImg.naturalHeight / logoImg.naturalWidth; x.drawImage(logoImg, (1024 - w)/2, 50, w, h); x.filter = "none"; }
-    x.textAlign = "center"; x.fillStyle = "#f2efe8"; x.font = "bold 54px Georgia"; x.fillText("Home Visit Field Test", 512, 290);
-    x.fillStyle = "#c9a25c"; x.font = "bold 34px Arial"; x.fillText("INDICATIVE TEST ONLY", 512, 345);
-    x.fillStyle = "#9fb3c8"; x.font = "32px Arial"; x.fillText(panelText(), 512, 430);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  if(makePanel() || !panelKey){
+    panelKey = "set";
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panelCv);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
   gl.useProgram(panelProg); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -469,13 +509,10 @@ function startPreview(){
       ctx.arc(c.width/2 + it.x*pxPerDeg, c.height/2 - it.y*pxPerDeg, Math.max(2, it.d/2*pxPerDeg), 0, Math.PI*2);
       ctx.fillStyle = "rgb(" + it.c.map(function(v){ return Math.round(v*255); }).join(",") + ")"; ctx.fill();
     });
-    if(!/^(practice|testing|paused)$/.test(T.phase)){
-      ctx.fillStyle = "#0b1626"; ctx.fillRect(c.width/2 - 310, c.height/2 - 160, 620, 320);
-      ctx.strokeStyle = "#c9a25c"; ctx.lineWidth = 3; ctx.strokeRect(c.width/2 - 310, c.height/2 - 160, 620, 320);
-      if(logoImg.complete && logoImg.naturalWidth){ ctx.filter = "invert(1)"; ctx.drawImage(logoImg, c.width/2 - 230, c.height/2 - 135, 460, 460*logoImg.naturalHeight/logoImg.naturalWidth); ctx.filter = "none"; }
-      ctx.textAlign = "center"; ctx.fillStyle = "#f2efe8"; ctx.font = "bold 30px Georgia"; ctx.fillText("Home Visit Field Test", c.width/2, c.height/2 + 40);
-      ctx.fillStyle = "#c9a25c"; ctx.font = "bold 18px Arial"; ctx.fillText("INDICATIVE TEST ONLY", c.width/2, c.height/2 + 72);
-      ctx.fillStyle = "#9fb3c8"; ctx.font = "17px Arial"; ctx.fillText(panelText(), c.width/2, c.height/2 + 118); ctx.textAlign = "left";
+    if(!/^(practice|testing|paused)$/.test(T.phase) || T.caption){
+      makePanel();
+      var pw = Math.min(c.width * 0.8, c.height * 0.8 * 1024 / 768), ph = pw * 768 / 1024;
+      ctx.drawImage(panelCv, (c.width - pw)/2, (c.height - ph)/2, pw, ph);
     }
     ctx.fillStyle = "#9fb3c8"; ctx.font = "14px Segoe UI, Arial";
     ctx.fillText("Preview – " + (T.phase === "idle" ? "waiting for the phone" : T.phase + " · " + (T.eye === "R" ? "right" : "left") + " eye") + " · Space = patient press", 12, 22);
