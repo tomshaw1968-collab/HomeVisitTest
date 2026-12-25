@@ -251,7 +251,7 @@
         <div class="crow" id="k-tiles" style="justify-content:center;width:auto"></div>
         <div class="small2" id="k-note" style="margin-top:8px"></div></div>
       <div class="crow"><button class="cb kgo" id="k-main">Start</button></div>
-      <div class="crow"><button class="cn" id="k-back">&#9664; Undo last try</button><button class="cn" id="k-cant">Can't read at all</button></div>
+      <div class="crow"><button class="cn" id="k-back">&#9664; Undo last try</button><button class="cn" id="k-cant">Can't read at all</button><button class="cn" id="k-end">End test</button></div>
       <div class="ccard cleft"><div class="small2" id="k-resh">Tries so far</div><div id="k-res" style="font-size:15px;margin-top:4px">–</div></div>
     </div>
   </div>
@@ -629,6 +629,7 @@
     });
     $("k-back").addEventListener("click", function(){ sendK({cmd: "back"}); });
     $("k-cant").addEventListener("click", function(){ buzz(); sendK({cmd: "none"}); });
+    $("k-end").addEventListener("click", function(){ buzz(); sendK({cmd: "end"}); });
     $("k-tiles").addEventListener("click", function(e){ var b = e.target.closest(".ktile"); if(b && st && (st.phase === "practice" || st.phase === "test")){ buzz(); sendK({cmd: "mark", i: +b.dataset.i}); } });
     Array.prototype.forEach.call(document.querySelectorAll("#k-eyes button"), function(b){ b.addEventListener("click", function(){ sendK({cmd: "eye", eye: b.dataset.e}); }); });
     return {
@@ -646,6 +647,7 @@
         $("k-main").textContent = live ? "Next \u25b6" : P === "done" ? "Test again" : "Start";
         $("k-cant").textContent = "Can't read any";
         $("k-cant").disabled = !live;
+        $("k-end").disabled = !live;
         $("k-back").textContent = "\u25c0 Back";
         $("k-back").disabled = P !== "test" && P !== "done";
         $("k-resh").textContent = P === "done" ? "Result (saved)" : "Best so far";
