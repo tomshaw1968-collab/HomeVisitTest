@@ -106,6 +106,16 @@
   .nsmall{all:unset;font-size:13px;font-weight:700;padding:7px 12px;border-radius:10px;background:#13263f;border:1px solid #24446b;white-space:nowrap;}
   #n-calnote{text-align:right;} #n-calnote a{color:#c9a25c;text-decoration:underline;}
   .ncalbox{margin:14px 0;border:2px dashed #c9a25c;border-radius:0;box-sizing:border-box;}
+  .cseg{display:flex;gap:6px;margin-top:10px;} .cseg button{all:unset;padding:7px 13px;border-radius:10px;background:#162c48;font-size:13px;font-weight:700;color:var(--muted);} .cseg button.on{background:var(--gold);color:var(--bg);}
+  .ccard{width:min(360px,92vw);margin-top:12px;background:#13263f;border:1px solid #24446b;border-radius:16px;padding:12px;text-align:center;} .ccard.cleft{text-align:left;}
+  .cans{font-size:60px;font-weight:800;color:#c9a25c;line-height:1.1;}
+  .crow{display:flex;gap:8px;width:min(360px,92vw);margin-top:10px;}
+  .cb{all:unset;flex:1;text-align:center;padding:15px 0;border-radius:14px;font-weight:800;font-size:16px;color:#fff;} .cok{background:#1e6b3f;} .cno{background:#7a2a2a;} .ccs{background:#5a4a1e;}
+  .cb:active,.cn:active{filter:brightness(1.3);} .cb:disabled,.cn:disabled{opacity:.35;}
+  .cn{all:unset;flex:1;text-align:center;padding:11px 0;border-radius:12px;background:#162c48;border:2px solid #24446b;font-weight:700;font-size:14px;}
+  .cprog{display:flex;gap:6px;justify-content:center;margin-top:10px;} .cprog span{width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;background:#162c48;color:#9fb3c8;}
+  .cprog .g{background:#1e6b3f;color:#fff;} .cprog .r{background:#7a2a2a;color:#fff;} .cprog .y{background:#5a4a1e;color:#fff;} .cprog .cur{outline:2px solid #c9a25c;}
+  .tabs button{font-size:13px!important;}
   .mnote{width:min(360px,92vw);margin-top:10px;background:rgba(224,160,48,.15);border:1px solid #e0a030;color:#f0c070;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;}
   .feye{font-size:26px;font-weight:700;margin-top:24px;}
   .fbar{width:100%;height:12px;background:var(--pad);border-radius:6px;margin:14px 0 6px;overflow:hidden;} .fbar div{height:100%;width:0;background:var(--gold);transition:width .3s;}
@@ -160,7 +170,7 @@
     <button class="homebtn" id="homebtn">&#8962; Home</button></div>
   </div>
   <div class="pat" id="pat"></div>
-  <div class="tabs" id="tabs"><button data-tab="eye" class="on">Eye Test</button><button data-tab="field">Field</button><button data-tab="near">Near</button><button data-tab="ret">Retinal</button></div>
+  <div class="tabs" id="tabs"><button data-tab="eye" class="on">Eye</button><button data-tab="field">Field</button><button data-tab="near">Near</button><button data-tab="colour">Colour</button><button data-tab="ret">Retinal</button></div>
   <div class="panel" id="p-eye">
   <div class="openbox" id="open-eye" hidden><div class="small2">The laptop is showing something else.</div><button class="go2" data-open="eyetest">Open Eye Test on the laptop</button></div>
   <div id="eye-live">
@@ -216,6 +226,18 @@
       <div class="ncalbox" id="n-calbox"></div>
       <div class="mrow"><button class="mpm" id="n-cminus">−</button><button class="mgo" id="n-csave" style="width:150px;margin-top:0">Save</button><button class="mpm" id="n-cplus">+</button></div>
       <button class="nsmall" id="n-ccancel" style="margin-top:10px">Cancel</button>
+    </div>
+  </div>
+  <div class="panel" id="p-colour" hidden>
+    <div class="openbox" id="open-colour" hidden><div class="small2">The laptop is showing something else.</div><button class="go2" data-open="colour">Open Colour Vision on the laptop</button></div>
+    <div id="colour-live" hidden style="width:100%;display:flex;flex-direction:column;align-items:center">
+      <div class="cseg" id="c-where"><button data-w="laptop">On laptop</button><button data-w="headset">In headset</button></div>
+      <div class="cseg" id="c-eyes"><button data-e="B">Both eyes</button><button data-e="R">Right</button><button data-e="L">Left</button></div>
+      <div class="ccard" id="c-card"><div class="small2" id="c-kind">Plate 1 of 8</div><div class="cans" id="c-ans">–</div><div class="small2" id="c-sub">Correct answer – the patient can't see this</div></div>
+      <div class="crow"><button class="cb cok" id="c-ok">&#10003; Correct</button><button class="cb cno" id="c-no">&#10007; Wrong</button><button class="cb ccs" id="c-cs">Can't see</button></div>
+      <div class="cprog" id="c-prog"></div>
+      <div class="crow"><button class="cn" id="c-back">&#9664; Back</button><button class="cn" id="c-new">New plate</button><button class="cn" id="c-skip">Skip &#9654;</button></div>
+      <div class="ccard cleft"><div class="small2" id="c-sofarh">So far</div><div id="c-sofar" style="font-size:15px;margin-top:4px"></div><div class="small2" id="c-hs" style="margin-top:6px"></div></div>
     </div>
   </div>
   <div class="panel" id="p-ret" hidden>
@@ -550,6 +572,36 @@
     };
   })();
 
+  // ---------- Colour vision (the laptop holds the plates and the answers; this is the tester's remote) ----------
+  var Colour = (function(){
+    function sendC(o){ if(conn && conn.open){ o.t = "colour"; try{ conn.send(o); }catch(e){} } }
+    function tap(id, o){ $(id).addEventListener("click", function(){ sendC(o); if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} }); }
+    tap("c-ok", {cmd: "answer", a: "ok"}); tap("c-no", {cmd: "answer", a: "no"}); tap("c-cs", {cmd: "answer", a: "cant"});
+    tap("c-back", {cmd: "back"}); tap("c-new", {cmd: "new"}); tap("c-skip", {cmd: "skip"});
+    Array.prototype.forEach.call(document.querySelectorAll("#c-where button"), function(b){ b.addEventListener("click", function(){ sendC({cmd: "where", where: b.dataset.w}); }); });
+    Array.prototype.forEach.call(document.querySelectorAll("#c-eyes button"), function(b){ b.addEventListener("click", function(){ sendC({cmd: "eye", eye: b.dataset.e}); }); });
+    var KN = {practice: "practice plate", "red–green": "red–green", "blue–yellow": "blue–yellow"};
+    return {
+      fromLaptop: function(m){
+        var on = m.page === "colour" && m.colour;
+        $("open-colour").hidden = !!on; $("colour-live").hidden = !on;
+        if(!on) return;
+        var c = m.colour;
+        Array.prototype.forEach.call(document.querySelectorAll("#c-where button"), function(b){ b.classList.toggle("on", b.dataset.w === c.where); });
+        Array.prototype.forEach.call(document.querySelectorAll("#c-eyes button"), function(b){ b.classList.toggle("on", b.dataset.e === c.eye); });
+        $("c-kind").textContent = c.done ? "All plates done" : "Plate " + (c.idx + 1) + " of " + c.total + " \u00b7 " + (KN[c.kind] || "");
+        $("c-ans").textContent = c.done ? "\u2713" : c.digits;
+        $("c-sub").textContent = c.done ? "Saved to the visit \u2013 press Home when finished" : "Correct answer \u2013 the patient can't see this";
+        ["c-ok","c-no","c-cs","c-new","c-skip"].forEach(function(id){ $(id).disabled = !!c.done; });
+        $("c-back").disabled = !c.done && c.idx === 0;
+        $("c-prog").innerHTML = (c.answers || []).map(function(a, i){ var cls = a === "ok" ? "g" : a === "no" ? "r" : a === "cant" ? "y" : ""; if(i === c.idx && !c.done) cls += " cur"; return "<span class='" + cls + "'>" + (i + 1) + "</span>"; }).join("");
+        $("c-sofarh").textContent = c.done ? "Result (saved)" : "So far";
+        $("c-sofar").textContent = c.summary;
+        $("c-hs").textContent = c.where === "headset" ? (c.headset === "on" ? "Headset connected" : c.headset === "connecting" ? "Connecting to the headset\u2026" : "Headset not connected \u2013 open the field test page on the headset") : "";
+      }
+    };
+  })();
+
   var wakeLock = null;
   function keepAwake(){
     if(!("wakeLock" in navigator) || document.hidden) return;
@@ -561,12 +613,12 @@
 
   // ---------- Home Visit: which page the laptop shows ----------
   var page = "", tab = "eye", userTab = false;
-  function setTab(t){ tab = t; if(t === "near") Near.show(); ["eye","field","near","ret"].forEach(function(x){ $("p-" + x).hidden = x !== t; }); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.tab === t); }); }
+  function setTab(t){ tab = t; if(t === "near") Near.show(); ["eye","field","near","colour","ret"].forEach(function(x){ $("p-" + x).hidden = x !== t; }); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.tab === t); }); }
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ setTab(b.dataset.tab); }); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function(b){ b.addEventListener("click", function(){ if(conn && conn.open) try{ conn.send({t:"open", page:b.dataset.open}); }catch(e){} }); });
   $("homebtn").addEventListener("click", function(){ if(conn && conn.open) try{ conn.send({t:"home"}); }catch(e){} });
   function onPage(m){
-    if(m.page !== page){ page = m.page; if(tab !== "near"){ if(page === "eyetest") setTab("eye"); else if(page === "field") setTab("field"); } }
+    if(m.page !== page){ page = m.page; if(tab !== "near"){ if(page === "eyetest") setTab("eye"); else if(page === "field") setTab("field"); else if(page === "colour") setTab("colour"); } }
     $("pat").textContent = m.patient ? "Patient: " + m.patient : "No patient entered on the laptop yet";
     var eye = page === "eyetest";
     $("open-eye").hidden = eye; $("eye-live").hidden = !eye;
@@ -574,6 +626,7 @@
     var e = (m.visit && m.visit.eye) || {};
     ["uR","uL","aR","aL"].forEach(function(k){ var x = e[k] || (k === "uR" ? e.R : k === "uL" ? e.L : null); $("rec-" + k).textContent = x ? x.line : "–"; });
     Near.fromLaptop(m);
+    Colour.fromLaptop(m);
     $("dist-now").textContent = m.distance ? "(now " + (+m.distance).toFixed(1) + " m)" : "";
     Array.prototype.forEach.call(document.querySelectorAll(".rec:not(.nrec)"), function(b){ b.disabled = !(eye && m.canRecord); });
     var f = page === "field";
