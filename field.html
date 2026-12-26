@@ -125,8 +125,26 @@ var DISCLAIMER = "This is a home visit, indicative test only. It is not a substi
 // leaving out the two spots next to the blind spot.
 // Reliability is marked poor if "looked away" > 20% or "pressed with no light" > 15%.
 
-// 24-2 pattern for the right eye (degrees). Left eye is the mirror image.
-function pattern(eye){
+// Test patterns for the right eye (degrees, x right = temporal, y up). Left eye is the mirror image.
+// "c40" = Central 40 point screening, positions read off a Zeiss HFA Central 40 Point printout (Dec 2026).
+// "242" = 24-2 (54 points, 6 degrees apart).
+var C40 = [[-4,25],[4,25],[-3,20],[3,20],[-18,18],[18,18],[-3,15],[3,15],[-11,11],[11,11],[-5,9],[5,9],[24,6],
+           [-25,4],[-20,3],[-15,3],[-9,5],[-4,4],[4,4],[9,5]];
+// "242c" = 24-2 plus 10 central points from the 10-2 grid (Zeiss 24-2C layout; checked against a 24-2C printout and Bioengineering 2025;12:711 Fig 1).
+var C10 = [[5,7],[-1,5],[1,5],[7,5],[-5,1],[-7,-1],[-7,-5],[-1,-5],[5,-7],[1,-9]];
+var PATTERN_NAMES = {c40: "Central 40 point", "242": "24-2", "242c": "24-2C"};
+function pattern(eye, name){
+  var nm = name || T.patternName;
+  if(nm === "242c"){
+    var base = pattern(eye, "242");
+    C10.forEach(function(p){ base.push({x: eye === "R" ? p[0] : -p[0], y: p[1]}); });
+    return base;
+  }
+  if(nm !== "242"){
+    var o = [];
+    C40.forEach(function(p){ [1,-1].forEach(function(s){ o.push({x: eye === "R" ? p[0] : -p[0], y: p[1]*s}); }); });
+    return o;
+  }
   var rows = {21:[-9,-3,3,9], 15:[-15,-9,-3,3,9,15], 9:[-21,-15,-9,-3,3,9,15,21], 3:[-27,-21,-15,-9,-3,3,9,15,21]};
   var out = [];
   Object.keys(rows).forEach(function(k){
@@ -137,7 +155,7 @@ function pattern(eye){
   });
   return out;
 }
-function nearBlindSpot(p, eye){ var bx = eye === "R" ? 15 : -15; return p.x === bx && (p.y === 3 || p.y === -3); }
+function nearBlindSpot(p, eye){ if(T.patternName !== "242" && T.patternName !== "242c") return false; var bx = eye === "R" ? 15 : -15; return p.x === bx && (p.y === 3 || p.y === -3); }
 
 var $ = function(id){ return document.getElementById(id); };
 function rnd(a, b){ return a + Math.random()*(b - a); }
@@ -222,6 +240,7 @@ function startTest(cfg){
   T.mode = cfg.mode === "voice" ? "voice" : "controller";
   T.eyes = cfg.eyes === "R" ? ["R"] : cfg.eyes === "L" ? ["L"] : ["R","L"];
   T.showPractice = cfg.practice !== false;
+  T.patternName = cfg.pattern === "242" || cfg.pattern === "242c" ? cfg.pattern : "c40";
   T.results = {};
   T.eyeIdx = 0;
   T.trainTry = 0; T.trainResult = T.showPractice ? null : "skipped";
@@ -383,7 +402,7 @@ function stopAll(){ clearTimer(); T.stim = null; T.caption = null; T.phase = "id
 
 /* ---------------- Status to the phone ---------------- */
 function stateMsg(){
-  var m = {t:"state", phase: T.phase, eye: T.eye, mode: T.mode, xr: !!xrSession || previewOn, eyes: T.eyes, roles: roles(),
+  var m = {t:"state", pattern: T.patternName, phase: T.phase, eye: T.eye, mode: T.mode, xr: !!xrSession || previewOn, eyes: T.eyes, roles: roles(),
            speech: headsetSpeaks(), training: T.trainResult || null, trainTry: T.trainTry || 0};
   if(E && E.train) m.train = {seen: E.train.seen, falsePress: E.train.falsePress, left: E.train.list.length};
   if(E){
@@ -402,7 +421,7 @@ function stateMsg(){
   return m;
 }
 function sendState(){ send(stateMsg()); }
-function sendResult(){ send({t:"result", results: T.results, eyes: T.eyes, mode: T.mode, training: T.trainResult || "skipped", when: new Date().toISOString()}); }
+function sendResult(){ send({t:"result", pattern: T.patternName, patternName: PATTERN_NAMES[T.patternName], results: T.results, eyes: T.eyes, mode: T.mode, training: T.trainResult || "skipped", when: new Date().toISOString()}); }
 
 /* ---------------- Drawing ---------------- */
 // Positions are in degrees from the fixation point, x to the right, y up, in each eye's own view.
